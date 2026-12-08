@@ -1,0 +1,1567 @@
+{% extends "base.html" %}
+{% block title %}Warrior Ticket System — Dashboard{% endblock %}
+{% block body_class %}page-dashboard{% endblock %}
+{% block body %}
+<div id="global-progress" class="global-progress" aria-hidden="true"><div class="global-progress-bar"></div></div>
+
+<!-- Hidden data holders for JS -->
+<script id="raw-cat-welcomes-json" type="application/json">{{ cat_welcomes_json|safe }}</script>
+
+<div class="app">
+  <!-- =================================================================== -->
+  <!-- SIDEBAR                                                             -->
+  <!-- =================================================================== -->
+  <aside class="sidebar">
+    <div class="sidebar-brand">
+      <img
+        src="{{ (theme or {}).get('custom_logo_url') or url_for('serve_assets', filename='logo.png') }}"
+        alt="Warrior Logo"
+        class="brand-logo"
+      />
+      <div class="brand-text">
+        <span class="brand-name">WARRIOR TICKET</span>
+        <span class="brand-meta">Guild {{ guild_id or 'Not configured' }}</span>
+      </div>
+    </div>
+
+    <nav class="sidebar-nav" aria-label="Dashboard sections">
+      <div class="nav-group">
+        <div class="nav-group-label">Dashboard</div>
+        <button type="button" class="nav-tab active" data-tab="tab-overview">
+          <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+          <span>Overview</span>
+        </button>
+        <button type="button" class="nav-tab" data-tab="tab-tickets">
+          <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>
+          <span>Open Tickets</span>
+          <span class="nav-count">{{ open_tickets|length }}</span>
+        </button>
+      </div>
+
+      <div class="nav-group">
+        <div class="nav-group-label">Ticket Panel</div>
+        <button type="button" class="nav-tab" data-tab="tab-panel-editor">
+          <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/></svg>
+          <span>Panel Editor</span>
+        </button>
+        <button type="button" class="nav-tab" data-tab="tab-dropdowns">
+          <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>
+          <span>Dropdown Menus</span>
+        </button>
+        <button type="button" class="nav-tab" data-tab="tab-buttons">
+          <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="10" rx="2"/><path d="M7 12h.01M12 12h.01M17 12h.01"/></svg>
+          <span>Buttons</span>
+        </button>
+      </div>
+
+      <div class="nav-group">
+        <div class="nav-group-label">Messages</div>
+        <button type="button" class="nav-tab" data-tab="tab-welcomes">
+          <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          <span>Welcome Embeds</span>
+        </button>
+        <button type="button" class="nav-tab" data-tab="tab-closed-embed">
+          <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 7L2 7"/></svg>
+          <span>Closed &amp; DM Embeds</span>
+        </button>
+      </div>
+
+      <div class="nav-group">
+        <div class="nav-group-label">Operations</div>
+        <button type="button" class="nav-tab" data-tab="tab-automation">
+          <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+          <span>Automation</span>
+        </button>
+        <button type="button" class="nav-tab" data-tab="tab-limits">
+          <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/></svg>
+          <span>Ticket Limits</span>
+        </button>
+        <button type="button" class="nav-tab" data-tab="tab-channels">
+          <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h16M4 15h16M10 3 8 21M16 3l-2 18"/></svg>
+          <span>Channels &amp; Roles</span>
+        </button>
+      </div>
+
+      <div class="nav-group">
+        <div class="nav-group-label">System</div>
+        <button type="button" class="nav-tab" data-tab="tab-settings-admin">
+          <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1"/></svg>
+          <span>Settings &amp; Bot</span>
+        </button>
+        <button type="button" class="nav-tab" data-tab="tab-console">
+          <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m4 17 6-6-6-6M12 19h8"/></svg>
+          <span>Console &amp; Logs</span>
+        </button>
+      </div>
+    </nav>
+
+    <div class="sidebar-foot">
+      <div>Developer: <strong>♔warrior父SUBHAN♔</strong></div>
+      <div>Owner: <strong>♔warrior父NOOB♔</strong></div>
+    </div>
+  </aside>
+
+  <!-- =================================================================== -->
+  <!-- MAIN                                                                -->
+  <!-- =================================================================== -->
+  <div class="app-main">
+    <header class="topbar">
+      <div class="topbar-title">
+        <h1 id="topbar-heading">System Overview</h1>
+        <span>Warrior Ticket System · Control Dashboard</span>
+      </div>
+      <div class="topbar-actions">
+        <span class="pill {% if cfg.bot_paused %}bad{% else %}ok{% endif %}">
+          ● {% if cfg.bot_paused %}Ticketing Paused{% else %}Bot Live{% endif %}
+        </span>
+        <a class="btn btn-ghost" href="{{ url_for('logout') }}">Logout</a>
+      </div>
+    </header>
+
+    <main class="shell" data-live-console>
+
+      <!-- =============================================================== -->
+      <!-- TAB: OVERVIEW                                                   -->
+      <!-- =============================================================== -->
+      <section id="tab-overview" class="tab-content active" data-title="System Overview">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2>System Overview</h2>
+              <p class="card-desc">Real-time bot metrics, open ticket counts, and database footprint.</p>
+            </div>
+            <form
+              method="post"
+              action="{{ url_for('reset_overview_metrics') }}"
+              data-ajax="1"
+              onsubmit="return confirm('Reset Overview counters and Bot stats snapshot in MongoDB? Open tickets, logs, and settings are preserved.');"
+            >
+              <button type="submit" class="btn btn-danger btn-compact">Del All Ticket Data</button>
+            </form>
+          </div>
+
+          <div class="stats-row">
+            <div class="stat"><b>{{ open_tickets|length }}</b><span class="muted">Active Tickets</span></div>
+            <div class="stat"><b>{{ stats.get('tickets_created_total', 0) }}</b><span class="muted">Created (Total)</span></div>
+            <div class="stat"><b>{{ stats.get('tickets_closed_total', 0) }}</b><span class="muted">Closed (Total)</span></div>
+            <div class="stat"><b>{{ counts.collections }}</b><span class="muted">Collections</span></div>
+          </div>
+
+          <h3 class="subh">Live Discord Snapshot</h3>
+          <div id="live-snapshot" class="stats-row">
+            <div class="stat mini"><b>{{ snap.get('latency_ms', '—') }}</b><span class="muted">Latency (ms)</span></div>
+            <div class="stat mini"><b>{{ snap.get('guild_member_count', '—') }}</b><span class="muted">Guild Members</span></div>
+            <div class="stat mini"><b>{{ snap.get('open_ticket_count', open_tickets|length) }}</b><span class="muted">Synced Tickets</span></div>
+            <div class="stat mini"><b>{{ counts.logs }}</b><span class="muted">Log Entries</span></div>
+          </div>
+          <p class="card-desc">Last snapshot synced: {{ snap.get('updated_at') or 'Just now' }}</p>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2>Recent Open Tickets</h2>
+              <p class="card-desc">Latest ticket channels tracked in MongoDB.</p>
+            </div>
+            <button type="button" class="btn btn-secondary btn-compact" onclick="document.querySelector('[data-tab=tab-tickets]').click()">View All</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Channel ID</th>
+                  <th>Opener</th>
+                  <th>Type</th>
+                  <th>Category ID</th>
+                  <th>Opened</th>
+                  <th>Claimed By</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for t in open_tickets[:6] %}
+                <tr>
+                  <td><code>#{{ t.channel_id }}</code></td>
+                  <td><code>{{ t.user_id }}</code></td>
+                  <td><span class="pill">{{ t.type_id }}</span></td>
+                  <td class="muted">{{ t.parent_category_id or '—' }}</td>
+                  <td class="muted">{{ t.opened_at[:16].replace('T', ' ') if t.opened_at else '—' }}</td>
+                  <td>{% if t.claimed_by %}<code>{{ t.claimed_by }}</code>{% else %}<span class="muted">Unclaimed</span>{% endif %}</td>
+                </tr>
+                {% else %}
+                <tr><td colspan="6"><div class="empty-state">No active tickets open right now.</div></td></tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- =============================================================== -->
+      <!-- TAB: TICKET EMBED PANEL EDITOR                                  -->
+      <!-- =============================================================== -->
+      <section id="tab-panel-editor" class="tab-content" data-title="Ticket Embed Panel Editor">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2>Ticket Embed Panel Editor</h2>
+              <p class="card-desc">Customise the public Discord ticket panel that members use to open tickets. Custom emoji like <code>&lt;:name:123456789012345678&gt;</code> are supported everywhere and render in the preview below.</p>
+            </div>
+          </div>
+
+          <div class="split">
+            <!-- Embed Customization Form -->
+            <form id="form-panel-embed-editor">
+              <label>Panel Embed Title</label>
+              <input id="pe-title" name="panel_title" type="text" value="{{ cfg.panel_title or 'WARRIOR TICKET' }}" />
+
+              <label>Panel Description / Body</label>
+              <textarea id="pe-desc" name="panel_description" rows="4">{{ cfg.panel_description or 'Choose a category below to open a private support ticket.' }}</textarea>
+
+              <div class="grid two">
+                <div>
+                  <label>Embed Color</label>
+                  <div class="inline-row">
+                    <input type="color" id="pe-color-picker" value="#C41E3A" />
+                    <input type="text" id="pe-color-dec" name="panel_color" value="{{ cfg.panel_color or 12852794 }}" />
+                  </div>
+                </div>
+                <div>
+                  <label>Panel Footer Text</label>
+                  <input id="pe-footer" name="panel_footer" type="text" value="{{ cfg.panel_footer or 'Warrior Ticket System' }}" />
+                </div>
+              </div>
+
+              <div class="grid two">
+                <div>
+                  <label>Author Name</label>
+                  <input id="pe-author-name" name="author_name" type="text" value="{{ (cfg.panel_embed or {}).get('author_name', '') }}" placeholder="Warrior Support" />
+                </div>
+                <div>
+                  <label>Author Icon URL</label>
+                  <input id="pe-author-icon" name="author_icon_url" type="text" value="{{ (cfg.panel_embed or {}).get('author_icon_url', '') }}" placeholder="https://..." />
+                </div>
+              </div>
+
+              <div class="grid two">
+                <div>
+                  <label>Thumbnail URL (Top-Right)</label>
+                  <input id="pe-thumb" name="thumbnail_url" type="text" value="{{ (cfg.panel_embed or {}).get('thumbnail_url', '') }}" placeholder="https://..." />
+                </div>
+                <div>
+                  <label>Banner Image URL (Bottom)</label>
+                  <input id="pe-image" name="image_url" type="text" value="{{ (cfg.panel_embed or {}).get('image_url', '') }}" placeholder="https://..." />
+                </div>
+              </div>
+
+              <h3 class="subh">Publish / Update to Discord</h3>
+              <label>Target Discord Text Channel ID</label>
+              <div class="inline-row">
+                <input id="pe-channel-id" type="text" placeholder="Channel ID" value="{{ cfg.panel_channel_id or '' }}" />
+                <button id="btn-post-panel-direct" type="button" class="btn btn-secondary">Publish to Discord</button>
+              </div>
+              {% if cfg.panel_message_id %}
+              <span class="field-hint">
+                Active Discord panel message <code>{{ cfg.panel_message_id }}</code> in channel <code>{{ cfg.panel_channel_id }}</code>.
+              </span>
+              {% endif %}
+
+              <div class="form-actions">
+                <button class="btn btn-primary" type="submit">Save Embed Customizations</button>
+              </div>
+            </form>
+
+            <!-- Live Discord Panel Preview -->
+            <div>
+              <div class="preview-label">
+                <span>Discord Panel Preview</span>
+                <span class="pill ok">Interactive</span>
+              </div>
+              <div class="dc">
+                <div class="dc-msg">
+                  <img class="dc-avatar" src="{{ url_for('serve_assets', filename='logo.png') }}" alt="" />
+                  <div class="dc-body">
+                    <div class="dc-head">
+                      <span class="dc-author">Warrior Tickets</span>
+                      <span class="dc-bot">APP</span>
+                      <span class="dc-time">Today at 12:00</span>
+                    </div>
+
+                    <div class="dc-embed" id="discord-panel-embed-card">
+                      <div class="dc-embed-main">
+                        <div class="dc-embed-author" id="prev-pe-author-wrap" style="display: none;">
+                          <img id="prev-pe-author-icon" src="" alt="" style="display: none;" />
+                          <span id="prev-pe-author-name" data-dc></span>
+                        </div>
+                        <div class="dc-embed-title" id="prev-pe-title" data-dc>{{ cfg.panel_title or 'WARRIOR TICKET' }}</div>
+                        <div class="dc-embed-desc" id="prev-pe-desc" data-dc>{{ cfg.panel_description or 'Choose a category below to open a private support ticket.' }}</div>
+                      </div>
+                      <img class="dc-thumb" id="prev-pe-thumb" src="" alt="" style="display: none;" />
+                      <img class="dc-image" id="prev-pe-image" src="" alt="" style="display: none;" />
+                      <div class="dc-footer" id="prev-pe-footer" data-dc>{{ cfg.panel_footer or 'Warrior Ticket System' }}</div>
+                    </div>
+
+                    <div class="dc-components">
+                      <div class="discord-interactive-select-wrap">
+                        <div id="interactive-dropdown-trigger" class="dc-select">
+                          <span id="prev-dropdown-ph">{{ (cfg.panel_dropdown or {}).get('placeholder', 'Select ticket type…') }}</span>
+                          <span id="prev-dropdown-arrow" class="dc-select-arrow">▼</span>
+                        </div>
+
+                        <div id="interactive-dropdown-menu" class="dc-select-menu">
+                          {% for opt in dropdown_options %}
+                          {% if not opt.paused %}
+                          <div class="interactive-option-row dc-option" data-id="{{ opt.id }}">
+                            <span class="dc-option-emoji" data-dc-emoji>{{ opt.emoji or '⚔️' }}</span>
+                            <div>
+                              <div class="dc-option-label" data-dc>{{ opt.label }}</div>
+                              <div class="dc-option-desc" data-dc>{{ opt.description or '' }}</div>
+                            </div>
+                          </div>
+                          {% endif %}
+                          {% else %}
+                          <div class="dc-option"><span class="muted">No options configured. Add options in Dropdown Menus.</span></div>
+                          {% endfor %}
+                        </div>
+                      </div>
+
+                      <div class="dc-buttons-row">
+                        {% for b in buttons_flat %}
+                        {% if not b.paused %}
+                        <div class="dc-btn dc-btn-{{ b.style or 'primary' }}">
+                          {% if b.emoji %}<span data-dc-emoji>{{ b.emoji }}</span>{% endif %}
+                          <span>{{ b.label }}</span>
+                        </div>
+                        {% endif %}
+                        {% endfor %}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <span class="field-hint">Click the select menu above to test the dropdown interactively.</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =============================================================== -->
+      <!-- TAB: DROPDOWN MENUS (GUI)                                       -->
+      <!-- =============================================================== -->
+      <section id="tab-dropdowns" class="tab-content" data-title="Dropdown Menu Manager">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2>Dropdown Menu Manager</h2>
+              <p class="card-desc">Manage ticket dropdown menus, options, emojis, and assigned Discord categories graphically.</p>
+            </div>
+            <button type="button" id="btn-add-dropdown-option" class="btn btn-primary">+ Add Option</button>
+          </div>
+
+          <form id="form-dropdown-settings" method="post" action="{{ url_for('api_save_dropdown_settings') }}" data-ajax="1">
+            <div class="grid two">
+              <div>
+                <label>Menu Placeholder</label>
+                <input name="placeholder" type="text" value="{{ (cfg.panel_dropdown or {}).get('placeholder', 'Select ticket type…') }}" />
+              </div>
+              <div>
+                <label class="row-check">
+                  <input type="checkbox" name="enabled" {% if (cfg.panel_dropdown or {}).get('enabled', True) %}checked{% endif %} />
+                  <span>Enable Ticket Dropdown Menu</span>
+                </label>
+              </div>
+            </div>
+            <div class="form-actions"><button class="btn btn-secondary btn-compact" type="submit">Save Menu Settings</button></div>
+          </form>
+
+          <h3 class="subh">Configured Options ({{ dropdown_options|length }})</h3>
+          <div id="dropdown-options-list">
+            {% for opt in dropdown_options %}
+            <div class="item-card {% if opt.paused %}is-paused{% endif %}">
+              <div class="item-left">
+                <span class="item-emoji" data-dc-emoji>{{ opt.emoji or '⚔️' }}</span>
+                <div class="item-info">
+                  <span class="item-title">
+                    {{ opt.label }}
+                    <code>id: {{ opt.id }}</code>
+                    {% if opt.paused %}<span class="pill warn">Paused</span>{% else %}<span class="pill ok">Active</span>{% endif %}
+                  </span>
+                  <span class="item-sub">{{ opt.description or 'No description' }} · Category ID: <code>{{ opt.category_id or 'NOT SET' }}</code></span>
+                </div>
+              </div>
+              <div class="item-actions">
+                <button type="button" class="btn btn-secondary btn-compact btn-toggle-option" data-id="{{ opt.id }}">
+                  {% if opt.paused %}Resume{% else %}Pause{% endif %}
+                </button>
+                <button type="button" class="btn btn-secondary btn-compact btn-edit-option" data-option='{{ opt|tojson }}'>Edit</button>
+                <button type="button" class="btn btn-danger btn-compact btn-delete-option" data-id="{{ opt.id }}">Delete</button>
+              </div>
+            </div>
+            {% else %}
+            <div class="empty-state">No dropdown options configured. Click <strong>+ Add Option</strong> above.</div>
+            {% endfor %}
+          </div>
+
+          <details class="raw-json">
+            <summary>Advanced: Edit Raw Dropdown JSON</summary>
+            <div class="raw-json-body">
+              <form method="post" action="{{ url_for('save_dropdown_json') }}" data-ajax="1">
+                <textarea name="panel_dropdown_json" rows="10">{{ dd_json }}</textarea>
+                <div class="form-actions"><button class="btn btn-secondary btn-compact" type="submit">Save Raw JSON</button></div>
+              </form>
+            </div>
+          </details>
+        </div>
+      </section>
+
+      <!-- =============================================================== -->
+      <!-- TAB: BUTTONS (GUI)                                              -->
+      <!-- =============================================================== -->
+      <section id="tab-buttons" class="tab-content" data-title="Button Manager">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2>Button Manager</h2>
+              <p class="card-desc">Manage ticket panel buttons graphically with support for colours, emojis, categories, and pauses.</p>
+            </div>
+            <button type="button" id="btn-add-panel-button" class="btn btn-primary">+ Add Button</button>
+          </div>
+
+          <form id="form-buttons-settings" method="post" action="{{ url_for('api_save_buttons_settings') }}" data-ajax="1">
+            <label class="row-check">
+              <input type="checkbox" name="enabled" {% if (cfg.panel_buttons or {}).get('enabled', False) %}checked{% endif %} />
+              <span>Enable Ticket Buttons on Panel</span>
+            </label>
+            <div class="form-actions"><button class="btn btn-secondary btn-compact" type="submit">Save Button Settings</button></div>
+          </form>
+
+          <h3 class="subh">Configured Buttons ({{ buttons_flat|length }})</h3>
+          <div id="buttons-list">
+            {% for b in buttons_flat %}
+            <div class="item-card {% if b.paused %}is-paused{% endif %}">
+              <div class="item-left">
+                <span class="item-emoji" data-dc-emoji>{{ b.emoji or '🔘' }}</span>
+                <div class="item-info">
+                  <span class="item-title">
+                    {{ b.label }}
+                    <code>id: {{ b.id }}</code>
+                    <span class="pill {% if b.style == 'primary' %}blurple{% elif b.style == 'success' %}ok{% elif b.style == 'danger' %}danger{% else %}secondary{% endif %}">{{ b.style|capitalize }}</span>
+                    {% if b.paused %}<span class="pill warn">Paused</span>{% else %}<span class="pill ok">Active</span>{% endif %}
+                  </span>
+                  <span class="item-sub">Type: <code>{{ b.type_id or b.id }}</code> · Category ID: <code>{{ b.category_id or 'NOT SET' }}</code> · Row {{ (b.row_idx or 0) + 1 }}</span>
+                </div>
+              </div>
+              <div class="item-actions">
+                <button type="button" class="btn btn-secondary btn-compact btn-toggle-button" data-id="{{ b.id }}">
+                  {% if b.paused %}Resume{% else %}Pause{% endif %}
+                </button>
+                <button type="button" class="btn btn-secondary btn-compact btn-edit-button" data-button='{{ b|tojson }}'>Edit</button>
+                <button type="button" class="btn btn-danger btn-compact btn-delete-button" data-id="{{ b.id }}">Delete</button>
+              </div>
+            </div>
+            {% else %}
+            <div class="empty-state">No panel buttons configured. Click <strong>+ Add Button</strong> above.</div>
+            {% endfor %}
+          </div>
+
+          <details class="raw-json">
+            <summary>Advanced: Edit Raw Buttons JSON</summary>
+            <div class="raw-json-body">
+              <form method="post" action="{{ url_for('save_buttons_json') }}" data-ajax="1">
+                <textarea name="panel_buttons_json" rows="10">{{ pb_json }}</textarea>
+                <div class="form-actions"><button class="btn btn-secondary btn-compact" type="submit">Save Raw JSON</button></div>
+              </form>
+            </div>
+          </details>
+        </div>
+      </section>
+
+      <!-- =============================================================== -->
+      <!-- TAB: CATEGORY WELCOME EMBEDS                                    -->
+      <!-- =============================================================== -->
+      <section id="tab-welcomes" class="tab-content" data-title="Category Welcome Embeds">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2>Category-Specific Welcome Messages</h2>
+              <p class="card-desc">Every ticket category/type can have its own welcome embed, colours, author, and staff notifications.</p>
+            </div>
+            <span id="welcome-status-badge" class="pill ok">Active</span>
+          </div>
+
+          <div>
+            <label>Select Ticket Type / Category / Button to Customise</label>
+            <select id="welcome-category-select" style="max-width: 420px;">
+              <optgroup label="Dropdown Menu Categories">
+                {% for opt in dropdown_options %}
+                <option value="{{ opt.id }}">{{ opt.label }} (id: {{ opt.id }})</option>
+                {% endfor %}
+              </optgroup>
+              <optgroup label="Panel Buttons">
+                {% for b in buttons_flat %}
+                <option value="{{ b.type_id or b.id }}">{{ b.label }} (Button id: {{ b.type_id or b.id }})</option>
+                {% endfor %}
+              </optgroup>
+              <optgroup label="Global &amp; Other Custom">
+                <option value="default">Default Fallback Welcome</option>
+                {% for k in (cfg.category_welcomes or {}).keys() %}
+                {% if k not in (dropdown_options|map(attribute='id')|list) and k not in (buttons_flat|map(attribute='id')|list) and k != 'default' %}
+                <option value="{{ k }}">{{ k }} (Custom)</option>
+                {% endif %}
+                {% endfor %}
+              </optgroup>
+            </select>
+            <span class="field-hint">All embed fields below are optional. Leave any field blank and the bot supplies a safe fallback instead of failing.</span>
+          </div>
+
+          <div class="split" style="margin-top: 20px;">
+            <form id="form-category-welcome">
+              <input type="hidden" id="w-input-type-id" name="type_id" value="support" />
+
+              <label>Embed Title (Optional)</label>
+              <input id="w-input-title" name="title" type="text" placeholder="Welcome to {category_name}" />
+
+              <label>Embed Description (Optional)</label>
+              <textarea id="w-input-desc" name="description" rows="4" placeholder="Hello {user_mention}, staff will assist you shortly..."></textarea>
+
+              <label>Embed Color (Decimal)</label>
+              <input id="w-input-color" name="color" type="text" placeholder="12852794" />
+
+              <div class="grid two">
+                <div>
+                  <label>Author Name (Optional)</label>
+                  <input id="w-input-author-name" name="author_name" type="text" placeholder="Warrior Support" />
+                </div>
+                <div>
+                  <label>Author Icon URL (Optional)</label>
+                  <input id="w-input-author-icon" name="author_icon_url" type="text" placeholder="https://..." />
+                </div>
+                <div>
+                  <label>Footer Text (Optional)</label>
+                  <input id="w-input-footer-text" name="footer_text" type="text" placeholder="Warrior Ticket System" />
+                </div>
+                <div>
+                  <label>Footer Icon URL (Optional)</label>
+                  <input id="w-input-footer-icon" name="footer_icon_url" type="text" placeholder="https://..." />
+                </div>
+                <div>
+                  <label>Thumbnail URL (Optional)</label>
+                  <input id="w-input-thumb" name="thumbnail_url" type="text" placeholder="https://..." />
+                </div>
+                <div>
+                  <label>Image URL (Optional)</label>
+                  <input id="w-input-image" name="image_url" type="text" placeholder="https://..." />
+                </div>
+              </div>
+
+              <label>Mention Roles (Space / Comma separated IDs)</label>
+              <input id="w-input-roles" name="mention_roles" type="text" placeholder="1234567890 9876543210" />
+
+              <label>Custom Fields JSON (Optional)</label>
+              <span class="field-hint">
+                Extra columns inside the welcome embed. Leave empty if not needed.
+                Example: <code>[{"name": "⏰ Timings", "value": "10 AM - 10 PM", "inline": true}]</code>
+              </span>
+              <textarea id="w-input-fields" name="fields_json" rows="3" placeholder='[{"name": "Hours", "value": "24/7", "inline": true}]'></textarea>
+
+              <span class="field-hint">
+                Placeholders: <code>{user_mention}</code> <code>{user_name}</code> <code>{user_id}</code> <code>{ticket_name}</code> <code>{category_name}</code> <code>{type_id}</code> <code>{ticket_id}</code>
+              </span>
+
+              <div class="form-actions">
+                <button class="btn btn-primary" type="submit">Save Category Welcome</button>
+                <button class="btn btn-danger btn-compact" type="button" id="btn-reset-category-welcome">Revert to Global</button>
+              </div>
+            </form>
+
+            <div>
+              <div class="preview-label"><span>Live Welcome Embed Preview</span></div>
+              <div class="dc">
+                <div class="dc-msg">
+                  <img class="dc-avatar" src="{{ url_for('serve_assets', filename='logo.png') }}" alt="" />
+                  <div class="dc-body">
+                    <div class="dc-head">
+                      <span class="dc-author">Warrior Tickets</span>
+                      <span class="dc-bot">APP</span>
+                      <span class="dc-time">Today at 12:00</span>
+                    </div>
+
+                    <div id="welcome-embed-preview" class="dc-embed">
+                      <div class="dc-embed-main">
+                        <div class="dc-embed-author" id="wp-author" style="display: none;">
+                          <img id="wp-author-icon" src="" alt="" style="display: none;" />
+                          <span id="wp-author-name"></span>
+                        </div>
+                        <div class="dc-embed-title" id="wp-title" data-dc>Welcome to General Support</div>
+                        <div class="dc-embed-desc" id="wp-desc" data-dc>Hello @Member, staff will assist you shortly.</div>
+                        <div class="dc-fields">
+                          <div>
+                            <div class="dc-field-name">Ticket Type</div>
+                            <div class="dc-field-val" id="wp-type">support</div>
+                          </div>
+                          <div>
+                            <div class="dc-field-name">Opened by</div>
+                            <div class="dc-field-val">@Member</div>
+                          </div>
+                        </div>
+                      </div>
+                      <img class="dc-thumb" id="wp-thumb" src="" alt="" style="display: none;" />
+                      <img class="dc-image" id="wp-image" src="" alt="" style="display: none;" />
+                      <div class="dc-footer">
+                        <img id="wp-footer-icon" src="" alt="" style="display: none;" />
+                        <span id="wp-footer" data-dc>Warrior Ticket System</span>
+                      </div>
+                    </div>
+
+                    <div class="dc-components">
+                      <div class="dc-buttons-row">
+                        <div class="dc-btn dc-btn-secondary"><span data-dc-emoji>&lt;:Lock:1491457363759075440&gt;</span><span>Close</span></div>
+                        <div class="dc-btn dc-btn-secondary"><span data-dc-emoji>&lt;:50269phonecontactids:1560824183024386068&gt;</span><span>Claim</span></div>
+                        <div class="dc-btn dc-btn-secondary"><span data-dc-emoji>&lt;:Invite_member10:1560823875917320314&gt;</span><span>Add user</span></div>
+                        <div class="dc-btn dc-btn-secondary"><span data-dc-emoji>&lt;:name_tag6:1560823894074597529&gt;</span><span>Transcript</span></div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =============================================================== -->
+      <!-- TAB: TICKET CLOSED & DM EMBEDS                                  -->
+      <!-- =============================================================== -->
+      <section id="tab-closed-embed" class="tab-content" data-title="Closed & DM Embeds">
+
+        <!-- 1. Ticket Closed DM Embed Message Editor -->
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2>Ticket Closed DM Embed Editor</h2>
+              <p class="card-desc">Customise the direct message embed sent to the ticket opener when their ticket is closed.</p>
+            </div>
+          </div>
+
+          <div class="placeholder-list">
+            <span class="pill info">Placeholders</span>
+            <code>{ticket_name}</code><code>{channel_name}</code><code>{closed_by}</code><code>{reason}</code><code>{duration}</code><code>{category}</code><code>{user_mention}</code><code>{user_name}</code><code>{user_id}</code>
+          </div>
+
+          <div class="split" style="margin-top: 20px;">
+            <form id="form-closed-dm-editor">
+              <label class="row-check">
+                <input type="checkbox" name="enabled" id="cdm-enabled" {% if (close_dm_embed or {}).get('enabled', True) %}checked{% endif %} />
+                <span>Send DM notification to the user when a ticket is closed</span>
+              </label>
+
+              <label>DM Embed Title</label>
+              <input id="cdm-title" name="title" type="text" value="{{ (close_dm_embed or {}).get('title', '🔒 Your Ticket Has Been Closed') }}" placeholder="🔒 Your Ticket Has Been Closed" />
+
+              <label>DM Embed Description</label>
+              <textarea id="cdm-desc" name="description" rows="5" placeholder="Hello {user_mention}, your ticket #{ticket_name} has been closed by {closed_by}.">{{ (close_dm_embed or {}).get('description', 'Hello {user_mention}, your ticket **#{ticket_name}** has been closed by **{closed_by}**.\n\n**Category:** {category}\n**Reason:** {reason}\n**Duration:** {duration}\n\nThank you for reaching out to Warrior Support!') }}</textarea>
+
+              <label>Embed Color</label>
+              <div class="inline-row">
+                <input type="color" id="cdm-color-picker" value="#C41E3A" />
+                <input id="cdm-color-dec" name="color" type="text" value="{{ (close_dm_embed or {}).get('color', 12852794) }}" placeholder="12852794" />
+              </div>
+
+              <div class="grid two" style="margin-top: 14px;">
+                <div>
+                  <label>Author Name (Optional)</label>
+                  <input id="cdm-author-name" name="author_name" type="text" value="{{ (close_dm_embed or {}).get('author_name', 'Warrior Ticket System') }}" placeholder="Warrior Ticket System" />
+                </div>
+                <div>
+                  <label>Author Icon URL (Optional)</label>
+                  <input id="cdm-author-icon" name="author_icon_url" type="text" value="{{ (close_dm_embed or {}).get('author_icon_url', '') }}" placeholder="https://..." />
+                </div>
+                <div>
+                  <label>Footer Text (Optional)</label>
+                  <input id="cdm-footer" name="footer_text" type="text" value="{{ (close_dm_embed or {}).get('footer_text', 'Warrior Support • Ticket Closed') }}" placeholder="Warrior Support • Ticket Closed" />
+                </div>
+                <div>
+                  <label>Footer Icon URL (Optional)</label>
+                  <input id="cdm-footer-icon" name="footer_icon_url" type="text" value="{{ (close_dm_embed or {}).get('footer_icon_url', '') }}" placeholder="https://..." />
+                </div>
+                <div>
+                  <label>Thumbnail URL (Optional)</label>
+                  <input id="cdm-thumb" name="thumbnail_url" type="text" value="{{ (close_dm_embed or {}).get('thumbnail_url', '') }}" placeholder="https://..." />
+                </div>
+                <div>
+                  <label>Image Banner URL (Optional)</label>
+                  <input id="cdm-image" name="image_url" type="text" value="{{ (close_dm_embed or {}).get('image_url', '') }}" placeholder="https://..." />
+                </div>
+              </div>
+
+              <div class="form-actions">
+                <button class="btn btn-primary" type="submit">Save Closed DM Settings</button>
+              </div>
+            </form>
+
+            <div>
+              <div class="preview-label"><span>Closed DM Preview (User Inbox)</span></div>
+              <div class="dc">
+                <div class="dc-msg">
+                  <img class="dc-avatar" src="{{ url_for('serve_assets', filename='logo.png') }}" alt="" />
+                  <div class="dc-body">
+                    <div class="dc-head">
+                      <span class="dc-author">Warrior Tickets</span>
+                      <span class="dc-bot">APP</span>
+                      <span class="dc-time">Today at 12:00</span>
+                    </div>
+
+                    <div id="prev-cdm-card" class="dc-embed">
+                      <div class="dc-embed-main">
+                        <div class="dc-embed-author" id="prev-cdm-author-wrap" style="display: flex;">
+                          <img id="prev-cdm-author-icon" src="" alt="" style="display: none;" />
+                          <span id="prev-cdm-author-name" data-dc>{{ (close_dm_embed or {}).get('author_name', 'Warrior Ticket System') }}</span>
+                        </div>
+                        <div class="dc-embed-title" id="prev-cdm-title" data-dc>{{ (close_dm_embed or {}).get('title', '🔒 Your Ticket Has Been Closed') }}</div>
+                        <div class="dc-embed-desc" id="prev-cdm-desc" data-dc>Hello @Member, your ticket **#ticket-101** has been closed by **StaffMember**.
+
+**Category:** General Support
+**Reason:** Issue resolved
+**Duration:** 15m 30s
+
+Thank you for reaching out to Warrior Support!</div>
+                      </div>
+                      <img class="dc-thumb" id="prev-cdm-thumb" src="" alt="" style="display: none;" />
+                      <img class="dc-image" id="prev-cdm-image" src="" alt="" style="display: none;" />
+                      <div class="dc-footer">
+                        <img id="prev-cdm-footer-icon" src="" alt="" style="display: none;" />
+                        <span id="prev-cdm-footer" data-dc>{{ (close_dm_embed or {}).get('footer_text', 'Warrior Support • Ticket Closed') }}</span>
+                      </div>
+                    </div>
+
+                    <div class="dc-components">
+                      <div class="dc-attachment">
+                        <span class="dc-att-ico">📎</span>
+                        <span>ticket-101-transcript.html</span>
+                        <span class="pill ok" style="margin-left: auto;">Delivered</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. Separate Transcript DM Embed Message Editor -->
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2>Transcript DM Embed Editor (Independent Message)</h2>
+              <p class="card-desc">Customise the DM embed sent when a transcript is requested or generated. Completely separate from the ticket closure message.</p>
+            </div>
+          </div>
+
+          <div class="placeholder-list">
+            <span class="pill info">Placeholders</span>
+            <code>{ticket_name}</code><code>{channel_name}</code><code>{category}</code><code>{status}</code><code>{requested_by}</code><code>{total_messages}</code><code>{user_mention}</code><code>{user_id}</code>
+          </div>
+
+          <div class="split" style="margin-top: 20px;">
+            <form id="form-transcript-dm-editor">
+              <label class="row-check">
+                <input type="checkbox" name="enabled" id="tdm-enabled" {% if (transcript_dm_embed or {}).get('enabled', True) %}checked{% endif %} />
+                <span>Enable transcript DM delivery</span>
+              </label>
+
+              <label>Transcript Title (Archived / Closed)</label>
+              <input id="tdm-title" name="title" type="text" value="{{ (transcript_dm_embed or {}).get('title', '📄 Ticket Conversation Transcript') }}" placeholder="📄 Ticket Conversation Transcript" />
+
+              <label>Transcript Description (Archived / Closed)</label>
+              <textarea id="tdm-desc" name="description" rows="4" placeholder="Here is the conversation transcript for **#{ticket_name}**...">{{ (transcript_dm_embed or {}).get('description', 'Here is the conversation transcript record for **#{ticket_name}**.\n\n**Category:** {category}\n**Status:** {status}\n**Total Messages:** {total_messages}\n\nThe complete conversation log files (.html & .txt) are attached below for your records.') }}</textarea>
+
+              <label>Live In-Ticket Transcript Title</label>
+              <input id="tdm-live-title" name="live_title" type="text" value="{{ (transcript_dm_embed or {}).get('live_title', '📄 Live Ticket Transcript') }}" placeholder="📄 Live Ticket Transcript" />
+
+              <label>Live In-Ticket Transcript Description</label>
+              <textarea id="tdm-live-desc" name="live_description" rows="3" placeholder="Here is your requested conversation transcript for active ticket **#{ticket_name}**...">{{ (transcript_dm_embed or {}).get('live_description', 'Here is your requested conversation transcript for active ticket **#{ticket_name}**.\n\n**Category:** {category}\n**Status:** {status}\n\nThe complete conversation files are attached below.') }}</textarea>
+
+              <label>Embed Color</label>
+              <div class="inline-row">
+                <input type="color" id="tdm-color-picker" value="#3B82F6" />
+                <input id="tdm-color-dec" name="color" type="text" value="{{ (transcript_dm_embed or {}).get('color', 3900150) }}" placeholder="3900150" />
+              </div>
+
+              <div class="grid two" style="margin-top: 14px;">
+                <div>
+                  <label>Author Name (Optional)</label>
+                  <input id="tdm-author-name" name="author_name" type="text" value="{{ (transcript_dm_embed or {}).get('author_name', 'Warrior Transcript Service') }}" placeholder="Warrior Transcript Service" />
+                </div>
+                <div>
+                  <label>Author Icon URL (Optional)</label>
+                  <input id="tdm-author-icon" name="author_icon_url" type="text" value="{{ (transcript_dm_embed or {}).get('author_icon_url', '') }}" placeholder="https://..." />
+                </div>
+                <div>
+                  <label>Footer Text (Optional)</label>
+                  <input id="tdm-footer" name="footer_text" type="text" value="{{ (transcript_dm_embed or {}).get('footer_text', 'Warrior Ticket Archives') }}" placeholder="Warrior Ticket Archives" />
+                </div>
+                <div>
+                  <label>Footer Icon URL (Optional)</label>
+                  <input id="tdm-footer-icon" name="footer_icon_url" type="text" value="{{ (transcript_dm_embed or {}).get('footer_icon_url', '') }}" placeholder="https://..." />
+                </div>
+                <div>
+                  <label>Thumbnail URL (Optional)</label>
+                  <input id="tdm-thumb" name="thumbnail_url" type="text" value="{{ (transcript_dm_embed or {}).get('thumbnail_url', '') }}" placeholder="https://..." />
+                </div>
+                <div>
+                  <label>Image Banner URL (Optional)</label>
+                  <input id="tdm-image" name="image_url" type="text" value="{{ (transcript_dm_embed or {}).get('image_url', '') }}" placeholder="https://..." />
+                </div>
+              </div>
+
+              <div class="form-actions">
+                <button class="btn btn-primary" type="submit">Save Transcript DM Settings</button>
+              </div>
+            </form>
+
+            <div>
+              <div class="preview-label"><span>Transcript DM Preview (User Inbox)</span></div>
+              <div class="dc">
+                <div class="dc-msg">
+                  <img class="dc-avatar" src="{{ url_for('serve_assets', filename='logo.png') }}" alt="" />
+                  <div class="dc-body">
+                    <div class="dc-head">
+                      <span class="dc-author">Warrior Tickets</span>
+                      <span class="dc-bot">APP</span>
+                      <span class="dc-time">Today at 12:00</span>
+                    </div>
+
+                    <div id="prev-tdm-card" class="dc-embed">
+                      <div class="dc-embed-main">
+                        <div class="dc-embed-author" id="prev-tdm-author-wrap" style="display: flex;">
+                          <img id="prev-tdm-author-icon" src="" alt="" style="display: none;" />
+                          <span id="prev-tdm-author-name" data-dc>{{ (transcript_dm_embed or {}).get('author_name', 'Warrior Transcript Service') }}</span>
+                        </div>
+                        <div class="dc-embed-title" id="prev-tdm-title" data-dc>{{ (transcript_dm_embed or {}).get('title', '📄 Ticket Conversation Transcript') }}</div>
+                        <div class="dc-embed-desc" id="prev-tdm-desc" data-dc>Here is the conversation transcript for **#ticket-101**.
+
+**Category:** General Support
+**Status:** Closed / Archived
+**Total Messages:** 14
+
+The complete conversation log files (.html &amp; .txt) are attached below for your records.</div>
+                      </div>
+                      <img class="dc-thumb" id="prev-tdm-thumb" src="" alt="" style="display: none;" />
+                      <img class="dc-image" id="prev-tdm-image" src="" alt="" style="display: none;" />
+                      <div class="dc-footer">
+                        <img id="prev-tdm-footer-icon" src="" alt="" style="display: none;" />
+                        <span id="prev-tdm-footer" data-dc>{{ (transcript_dm_embed or {}).get('footer_text', 'Warrior Ticket Archives') }}</span>
+                      </div>
+                    </div>
+
+                    <div class="dc-components">
+                      <div class="dc-buttons-row">
+                        <div class="dc-btn dc-btn-primary"><span>📥</span><span>Download Transcript</span></div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3. In-Channel Closure Embed & Delay Countdown -->
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2>In-Channel Closure Countdown Embed</h2>
+              <p class="card-desc">Embed shown directly inside the ticket channel for a few seconds before the channel is permanently deleted.</p>
+            </div>
+          </div>
+
+          <div class="split">
+            <form id="form-closed-embed-editor">
+              <label>In-Channel Embed Title</label>
+              <input id="ce-title" name="title" type="text" value="{{ (closed_embed or {}).get('title', '🔒 Ticket Closed') }}" placeholder="🔒 Ticket Closed" />
+
+              <label>In-Channel Description</label>
+              <textarea id="ce-desc" name="description" rows="4">{{ (closed_embed or {}).get('description', 'This ticket #{ticket_name} has been closed by {closed_by}.\n\n**Reason:** {reason}\n**Duration:** {duration}') }}</textarea>
+
+              <label>Embed Color</label>
+              <div class="inline-row">
+                <input type="color" id="ce-color-picker" value="#C41E3A" />
+                <input id="ce-color-dec" name="color" type="text" value="{{ (closed_embed or {}).get('color', 12852794) }}" placeholder="12852794" />
+              </div>
+
+              <div class="grid two" style="margin-top: 14px;">
+                <div>
+                  <label>Author Name (Optional)</label>
+                  <input id="ce-author-name" name="author_name" type="text" value="{{ (closed_embed or {}).get('author_name', '') }}" placeholder="Warrior Ticket System" />
+                </div>
+                <div>
+                  <label>Author Icon URL (Optional)</label>
+                  <input id="ce-author-icon" name="author_icon_url" type="text" value="{{ (closed_embed or {}).get('author_icon_url', '') }}" placeholder="https://..." />
+                </div>
+                <div>
+                  <label>Footer Text (Optional)</label>
+                  <input id="ce-footer" name="footer_text" type="text" value="{{ (closed_embed or {}).get('footer_text', 'Ticket closed & archived') }}" placeholder="Ticket closed & archived" />
+                </div>
+                <div>
+                  <label>Footer Icon URL (Optional)</label>
+                  <input id="ce-footer-icon" name="footer_icon_url" type="text" value="{{ (closed_embed or {}).get('footer_icon_url', '') }}" placeholder="https://..." />
+                </div>
+                <div>
+                  <label>Thumbnail URL (Optional)</label>
+                  <input id="ce-thumb" name="thumbnail_url" type="text" value="{{ (closed_embed or {}).get('thumbnail_url', '') }}" placeholder="https://..." />
+                </div>
+                <div>
+                  <label>Image Banner URL (Optional)</label>
+                  <input id="ce-image" name="image_url" type="text" value="{{ (closed_embed or {}).get('image_url', '') }}" placeholder="https://..." />
+                </div>
+              </div>
+
+              <label>Channel Deletion Delay (Seconds)</label>
+              <input id="ce-delay" name="delete_delay_seconds" type="number" min="0" max="30" value="{{ (closed_embed or {}).get('delete_delay_seconds', 5) }}" />
+              <span class="field-hint">Seconds to display the closure notice inside the channel before deleting (default 5s, max 30s).</span>
+
+              <div class="form-actions">
+                <button class="btn btn-secondary" type="submit">Save In-Channel Close Settings</button>
+              </div>
+            </form>
+
+            <div>
+              <div class="preview-label"><span>In-Channel Preview</span></div>
+              <div class="dc">
+                <div class="dc-msg">
+                  <img class="dc-avatar" src="{{ url_for('serve_assets', filename='logo.png') }}" alt="" />
+                  <div class="dc-body">
+                    <div class="dc-head">
+                      <span class="dc-author">Warrior Tickets</span>
+                      <span class="dc-bot">APP</span>
+                      <span class="dc-time">Today at 12:00</span>
+                    </div>
+
+                    <div id="prev-closed-embed-card" class="dc-embed">
+                      <div class="dc-embed-main">
+                        <div class="dc-embed-author" id="prev-ce-author-wrap" style="display: none;">
+                          <img id="prev-ce-author-icon" src="" alt="" style="display: none;" />
+                          <span id="prev-ce-author-name" data-dc></span>
+                        </div>
+                        <div class="dc-embed-title" id="prev-ce-title" data-dc>{{ (closed_embed or {}).get('title', '🔒 Ticket Closed') }}</div>
+                        <div class="dc-embed-desc" id="prev-ce-desc" data-dc>This ticket #ticket-101 has been closed by StaffMember.
+
+**Reason:** Issue resolved
+**Duration:** 15m 30s</div>
+                      </div>
+                      <img class="dc-thumb" id="prev-ce-thumb" src="" alt="" style="display: none;" />
+                      <img class="dc-image" id="prev-ce-image" src="" alt="" style="display: none;" />
+                      <div class="dc-footer">
+                        <img id="prev-ce-footer-icon" src="" alt="" style="display: none;" />
+                        <span id="prev-ce-footer" data-dc>{{ (closed_embed or {}).get('footer_text', 'Ticket closed & archived') }}</span>
+                      </div>
+                    </div>
+
+                    <div class="dc-components">
+                      <div class="dc-note">
+                        <span>⏳</span>
+                        <span>Channel will be permanently deleted in <strong id="prev-ce-delay-text">{{ (closed_embed or {}).get('delete_delay_seconds', 5) }}</strong> seconds.</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- =============================================================== -->
+      <!-- TAB: AUTOMATION & INACTIVITY                                    -->
+      <!-- =============================================================== -->
+      <section id="tab-automation" class="tab-content" data-title="Automation & Inactivity">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2>Automatic Ticket Closure &amp; Inactivity Alerts</h2>
+              <p class="card-desc">Independent controls for inactivity warning DMs and automatic ticket closure (default: 5 hours of inactivity).</p>
+            </div>
+          </div>
+
+          <form method="post" action="{{ url_for('save_automation') }}" data-ajax="1">
+            {% set auto = cfg.automation or {} %}
+            <div class="split">
+              <div>
+                <h3 class="subh">1. Inactivity Warning DM</h3>
+                <label class="row-check">
+                  <input type="checkbox" name="warning_enabled" {% if auto.get('warning_enabled', True) %}checked{% endif %} />
+                  <span>Send inactivity warning alert to the opener</span>
+                </label>
+                <div class="grid two">
+                  <div>
+                    <label>Warning Delay (Hours)</label>
+                    <input name="warning_hours" type="number" step="0.1" min="0.1" max="720" value="{{ auto.get('warning_hours', 4.0) }}" />
+                  </div>
+                  <div>
+                    <label>Warning Cooldown (Hours)</label>
+                    <input name="warning_cooldown_hours" type="number" step="0.1" min="0.1" max="168" value="{{ auto.get('warning_cooldown_hours', 2.0) }}" />
+                  </div>
+                </div>
+
+                <label>Inactivity Warning DM Message</label>
+                <textarea id="inactivity-msg-input" name="custom_warning_message" rows="3">{{ auto.get('custom_warning_message', 'Hello {user_name}, your ticket {ticket_channel} has been inactive for a while. Please choose whether you would like to close it now or keep it open.') }}</textarea>
+
+                <h3 class="subh">2. Automatic Ticket Closure</h3>
+                <label class="row-check">
+                  <input type="checkbox" name="auto_close_enabled" {% if auto.get('auto_close_enabled', False) %}checked{% endif %} />
+                  <span>Enable automatic closure on inactivity</span>
+                </label>
+                <label>Inactivity Closure Timeout (Hours)</label>
+                <input name="inactivity_hours" type="number" step="0.1" min="0.1" max="720" value="{{ auto.get('inactivity_hours', 5.0) }}" />
+
+                <label>Closure Reason Format</label>
+                <input name="custom_close_reason" type="text" value="{{ auto.get('custom_close_reason', 'Inactivity timeout ({hours} hours without activity)') }}" />
+
+                <label class="row-check">
+                  <input type="checkbox" name="ignore_bot_messages" {% if auto.get('ignore_bot_messages', True) %}checked{% endif %} />
+                  <span>Exclude bot messages from resetting the timer</span>
+                </label>
+                <label class="row-check">
+                  <input type="checkbox" name="send_transcript_on_auto_close" {% if auto.get('send_transcript_on_auto_close', True) %}checked{% endif %} />
+                  <span>Deliver transcript via DM on auto-closure</span>
+                </label>
+
+                <div class="form-actions"><button class="btn btn-primary" type="submit">Save Automation Settings</button></div>
+              </div>
+
+              <div>
+                <div class="preview-label"><span>User Inactivity DM Preview</span></div>
+                <div class="dc">
+                  <div class="dc-msg">
+                    <img class="dc-avatar" src="{{ url_for('serve_assets', filename='logo.png') }}" alt="" />
+                    <div class="dc-body">
+                      <div class="dc-head">
+                        <span class="dc-author">Warrior Tickets</span>
+                        <span class="dc-bot">APP</span>
+                        <span class="dc-time">Today at 12:00</span>
+                      </div>
+
+                      <div class="dc-embed" style="border-left-color: #F59E0B;">
+                        <div class="dc-embed-main">
+                          <div class="dc-embed-title" data-dc>&lt;a:warning_animated:1560823948730703972&gt; Ticket Inactivity Alert</div>
+                          <div id="inactivity-preview-text" class="dc-embed-desc" data-dc>{{ auto.get('custom_warning_message', 'Hello User, your ticket #ticket-1 has been inactive for a while. Please choose whether you would like to close it now or keep it open.')|replace('{user_name}', 'WarriorMember')|replace('{ticket_channel}', '#ticket-101-support') }}</div>
+                          <div class="dc-fields">
+                            <div>
+                              <div class="dc-field-name">Ticket</div>
+                              <div class="dc-field-val">ticket-101-support</div>
+                            </div>
+                            <div>
+                              <div class="dc-field-name">Inactive For</div>
+                              <div class="dc-field-val">{{ auto.get('warning_hours', 4.0) }} hours</div>
+                            </div>
+                          </div>
+                        </div>
+                        <div class="dc-footer">Warrior Ticket System • Please select an action below</div>
+                      </div>
+
+                      <div class="dc-components">
+                        <div class="dc-buttons-row">
+                          <div class="dc-btn dc-btn-secondary"><span data-dc-emoji>&lt;:Lock:1491457363759075440&gt;</span><span>Close Now</span></div>
+                          <div class="dc-btn dc-btn-secondary"><span data-dc-emoji>&lt;:lock:1560823881797861377&gt;</span><span>Stay Open</span></div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <details class="raw-json">
+                  <summary>Category Overrides (JSON)</summary>
+                  <div class="raw-json-body">
+                    <label>Per-Category Overrides</label>
+                    <textarea name="category_overrides_json" rows="6">{{ auto.get('category_overrides', {})|tojson(indent=2) }}</textarea>
+                  </div>
+                </details>
+              </div>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <!-- =============================================================== -->
+      <!-- TAB: TICKET LIMITS & MEMBER RESET                               -->
+      <!-- =============================================================== -->
+      <section id="tab-limits" class="tab-content" data-title="Ticket Limits">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2>Member Ticket Limits &amp; Quota Resets</h2>
+              <p class="card-desc">Search a user by Discord ID, inspect their active ticket usage, and safely reset their opening limit without disturbing their open tickets.</p>
+            </div>
+          </div>
+
+          <div class="split">
+            <div>
+              <label>Lookup Member by Discord User ID</label>
+              <div class="inline-row">
+                <input id="member-limit-search-id" type="text" placeholder="e.g. 1262027340129505290" />
+                <button id="btn-lookup-limit" type="button" class="btn btn-secondary">Lookup Quota</button>
+              </div>
+
+              <div id="member-limit-result" class="card" style="display: none; margin-top: 18px; margin-bottom: 0;">
+                <h3 class="subh">Member Quota Status <span class="muted" id="mlr-user-id" style="text-transform: none; letter-spacing: 0;"></span></h3>
+                <div class="stats-row" style="grid-template-columns: 1fr 1fr;">
+                  <div class="stat mini">
+                    <b id="mlr-total-open">0</b>
+                    <span class="muted">Total Open Tickets</span>
+                  </div>
+                  <div class="stat mini">
+                    <b id="mlr-active-counted">0</b>
+                    <span class="muted">Active Counted</span>
+                  </div>
+                  <div class="stat mini">
+                    <b id="mlr-exempt-count">0</b>
+                    <span class="muted">Exempt from Limits</span>
+                  </div>
+                  <div class="stat mini">
+                    <b id="mlr-remaining">0</b>
+                    <span class="muted">Remaining Allowance</span>
+                  </div>
+                </div>
+                <p class="card-desc">
+                  Server maximum limit: <strong id="mlr-max-limit">{{ cfg.max_open_per_user or 3 }}</strong> per user.<br />
+                  Status: <span id="mlr-last-reset">Never reset</span>
+                </p>
+                <div class="form-actions">
+                  <button id="btn-execute-reset-limit" type="button" class="btn btn-primary" data-user-id="">Reset Ticket Limit for User</button>
+                </div>
+                <span class="field-hint">Existing open tickets are never closed or disturbed — they are simply exempted from the user's limit counter.</span>
+              </div>
+            </div>
+
+            <div>
+              <h3 class="subh">Discord Bot Command</h3>
+              <p class="card-desc">Administrators can also reset member limits directly inside Discord.</p>
+              <div class="item-card" style="margin-top: 10px;">
+                <code>/resetlimit member:@User</code>
+              </div>
+              <p class="card-desc">Or via text command: <code>!w resetlimit &lt;user_id&gt;</code></p>
+
+              <h3 class="subh">Global Ticket Limit</h3>
+              <form method="post" action="{{ url_for('save_core') }}" data-ajax="1">
+                <input type="hidden" name="log_channel_id" value="{{ cfg.log_channel_id or '' }}" />
+                <input type="hidden" name="transcript_channel_id" value="{{ cfg.transcript_channel_id or '' }}" />
+                <input type="hidden" name="bot_paused" value="{% if cfg.bot_paused %}on{% endif %}" />
+                <label>Default Max Open Tickets Per User</label>
+                <input name="max_open_per_user" type="number" min="1" max="99" value="{{ cfg.max_open_per_user or 3 }}" />
+                <div class="form-actions"><button class="btn btn-secondary btn-compact" type="submit">Update Default Limit</button></div>
+              </form>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =============================================================== -->
+      <!-- TAB: OPEN TICKETS                                               -->
+      <!-- =============================================================== -->
+      <section id="tab-tickets" class="tab-content" data-title="Open Tickets">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2>All Open Tickets ({{ open_tickets|length }})</h2>
+              <p class="card-desc">All open ticket channels currently tracked in MongoDB.</p>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Channel</th>
+                  <th>User ID</th>
+                  <th>Type</th>
+                  <th>Category ID</th>
+                  <th>Opened</th>
+                  <th>Claimed By</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for t in open_tickets %}
+                <tr>
+                  <td><code>#{{ t.channel_id }}</code></td>
+                  <td><code>{{ t.user_id }}</code></td>
+                  <td><span class="pill">{{ t.type_id }}</span></td>
+                  <td class="muted">{{ t.parent_category_id or '—' }}</td>
+                  <td class="muted">{{ t.opened_at[:16].replace('T', ' ') if t.opened_at else '—' }}</td>
+                  <td>{% if t.claimed_by %}<code>{{ t.claimed_by }}</code>{% else %}<span class="muted">Unclaimed</span>{% endif %}</td>
+                </tr>
+                {% else %}
+                <tr><td colspan="6"><div class="empty-state">No active tickets open right now.</div></td></tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- =============================================================== -->
+      <!-- TAB: SETTINGS & BOT PROFILE                                     -->
+      <!-- =============================================================== -->
+      <section id="tab-settings-admin" class="tab-content" data-title="Settings & Bot Profile">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2>Discord Bot Profile</h2>
+              <p class="card-desc">Live profile information for the Discord bot currently running.</p>
+            </div>
+            <div id="bot-status-pill" class="pill ok">● Bot Online</div>
+          </div>
+
+          {% set bu = snap.get('bot_user') or {} %}
+          <div class="bot-profile">
+            <div class="bot-avatar-wrap">
+              <img
+                id="bot-avatar-display"
+                src="{{ bu.avatar_url or url_for('serve_assets', filename='logo.png') }}"
+                alt="Bot Avatar"
+              />
+              <span id="bot-status-dot" class="bot-status-dot {{ (bu.status or 'online') }}"></span>
+            </div>
+            <div class="bot-meta">
+              <h3>
+                <span id="bot-name-display" style="font-size: 17px; font-weight: 600; color: #fff;">{{ bu.name or 'Warrior Ticket Bot' }}</span>
+                <span id="bot-discriminator">#{{ bu.discriminator or '0000' }}</span>
+              </h3>
+              <p>
+                Bot User ID: <code id="bot-id-display">{{ bu.id or 'Synced when online' }}</code>
+                · Latency: <span id="bot-latency-display">{{ snap.get('latency_ms', '—') }} ms</span>
+              </p>
+              <div class="bot-badges">
+                <span id="bot-status-badge" class="pill ok">Status: {{ (bu.status or bot_presence.status or 'online')|upper }}</span>
+                <span id="bot-activity-badge" class="pill blurple">Activity: {{ bu.activity or bot_presence.activity_name or 'Warrior Tickets ⚔️' }}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid two">
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h2>Change Bot Custom Presence</h2>
+                <p class="card-desc">Change the bot's Discord presence, status, and activity text directly from the dashboard.</p>
+              </div>
+            </div>
+            <form id="form-bot-presence">
+              <label>Bot Online Status</label>
+              <select name="status" id="presence-status-select">
+                <option value="online" {% if (bot_presence.status or 'online') == 'online' %}selected{% endif %}>🟢 Online (Normal)</option>
+                <option value="idle" {% if bot_presence.status == 'idle' %}selected{% endif %}>🟡 Idle (Away)</option>
+                <option value="dnd" {% if bot_presence.status == 'dnd' %}selected{% endif %}>🔴 Do Not Disturb (DND)</option>
+                <option value="invisible" {% if bot_presence.status == 'invisible' %}selected{% endif %}>⚪ Invisible (Offline)</option>
+                <option value="mobile" {% if bot_presence.status == 'mobile' %}selected{% endif %}>📱 Mobile (Online on phone)</option>
+                <option value="vr" {% if bot_presence.status == 'vr' %}selected{% endif %}>🥽 VR (Online on VR headset)</option>
+              </select>
+              <span class="field-hint">
+                <strong>Mobile</strong> and <strong>VR</strong> make the bot appear online from that device.
+                Discord decides this when the bot connects, so the bot <strong>reconnects automatically</strong> (about 5 seconds) after you save.
+                The status stays <strong>Online</strong> — Idle/DND remove the device icon.
+              </span>
+
+              <label>Activity Type</label>
+              <select name="activity_type" id="presence-type-select">
+                <option value="watching" {% if (bot_presence.activity_type or 'watching') == 'watching' %}selected{% endif %}>Watching...</option>
+                <option value="playing" {% if bot_presence.activity_type == 'playing' %}selected{% endif %}>Playing...</option>
+                <option value="listening" {% if bot_presence.activity_type == 'listening' %}selected{% endif %}>Listening to...</option>
+                <option value="streaming" {% if bot_presence.activity_type == 'streaming' %}selected{% endif %}>Streaming (Twitch/YouTube)...</option>
+                <option value="competing" {% if bot_presence.activity_type == 'competing' %}selected{% endif %}>Competing in...</option>
+                <option value="custom" {% if bot_presence.activity_type == 'custom' %}selected{% endif %}>Custom Status...</option>
+              </select>
+
+              <label>Custom Profile / Activity Text</label>
+              <input name="activity_name" type="text" value="{{ bot_presence.activity_name or 'Warrior Tickets ⚔️' }}" placeholder="e.g. Managing Tickets | /help" />
+
+              <div id="streaming-url-wrap" style="{% if bot_presence.activity_type != 'streaming' %}display: none;{% endif %}">
+                <label>Streaming Twitch/YouTube URL</label>
+                <input name="streaming_url" type="text" value="{{ bot_presence.streaming_url or '' }}" placeholder="https://twitch.tv/discord" />
+              </div>
+
+              <div class="form-actions">
+                <button class="btn btn-primary" type="submit">Update Bot Presence</button>
+              </div>
+            </form>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h2>24/7 Voice Channel AFK</h2>
+                <p class="card-desc">Keep your bot connected to a designated Discord voice channel with automatic reconnection.</p>
+              </div>
+              <span class="pill {% if (snap.get('voice_afk') or {}).get('connected') %}ok{% else %}warn{% endif %}">
+                {% if (snap.get('voice_afk') or {}).get('connected') %}● In Voice Channel{% else %}● Disconnected{% endif %}
+              </span>
+            </div>
+
+            <form id="form-voice-afk">
+              <label class="row-check">
+                <input type="checkbox" name="enabled" {% if voice_afk.get('enabled') %}checked{% endif %} />
+                <span>Enable 24/7 voice stay</span>
+              </label>
+
+              <label>Target Voice Channel ID</label>
+              <input name="channel_id" type="text" value="{{ voice_afk.get('channel_id') or '' }}" placeholder="Enter Voice Channel ID" />
+
+              <div class="grid two" style="margin-top: 10px;">
+                <label class="row-check">
+                  <input type="checkbox" name="self_deaf" {% if voice_afk.get('self_deaf', True) %}checked{% endif %} />
+                  <span>Self deafen (recommended)</span>
+                </label>
+                <label class="row-check">
+                  <input type="checkbox" name="self_mute" {% if voice_afk.get('self_mute', False) %}checked{% endif %} />
+                  <span>Self mute</span>
+                </label>
+              </div>
+
+              <div class="form-actions">
+                <button class="btn btn-primary" type="submit">Save &amp; Connect 24/7 Voice</button>
+              </div>
+            </form>
+          </div>
+        </div>
+
+        <div class="grid two">
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h2>Change Dashboard Password</h2>
+                <p class="card-desc">Update the password used to access this web control dashboard.</p>
+              </div>
+            </div>
+            <form id="form-change-password">
+              <label>New Password</label>
+              <input name="new_password" type="password" required placeholder="New password" />
+              <label>Confirm New Password</label>
+              <input name="confirm_password" type="password" required placeholder="Repeat new password" />
+              <div class="form-actions"><button class="btn btn-primary" type="submit">Update Password</button></div>
+            </form>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h2>Dashboard Theme &amp; Custom Logo</h2>
+                <p class="card-desc">Change the dashboard accent colour and customise the logo shown in the dashboard, login page, and browser tab.</p>
+              </div>
+            </div>
+
+            <form id="form-change-theme">
+              <label>Theme Accent Color</label>
+              <div class="inline-row">
+                <input type="color" id="theme-color-picker" value="{{ (theme or {}).get('accent_color', '#C41E3A') }}" />
+                <input type="text" id="theme-color-hex" name="accent_color" value="{{ (theme or {}).get('accent_color', '#C41E3A') }}" />
+              </div>
+
+              <label>Logo Asset Path or URL</label>
+              <input type="text" name="custom_logo_url" value="{{ (theme or {}).get('custom_logo_url', '/assets/logo.png') }}" />
+
+              <div class="form-actions"><button class="btn btn-secondary btn-compact" type="submit">Save Theme Color</button></div>
+            </form>
+
+            <h3 class="subh">Upload Custom Logo Image</h3>
+            <form id="form-upload-logo" enctype="multipart/form-data">
+              <label>Choose Logo File (.png, .jpg, .svg)</label>
+              <input type="file" name="logo_file" accept="image/*" required />
+              <div class="form-actions">
+                <button class="btn btn-primary btn-compact" type="submit">Upload &amp; Set Logo</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      <!-- =============================================================== -->
+      <!-- TAB: CHANNELS & ROLES                                           -->
+      <!-- =============================================================== -->
+      <section id="tab-channels" class="tab-content" data-title="Channels & Roles">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2>Channels &amp; Limits</h2>
+              <p class="card-desc">Core channel destinations and server configuration.</p>
+            </div>
+          </div>
+
+          <form method="post" action="{{ url_for('save_core') }}" data-ajax="1">
+            <div class="grid two">
+              <div>
+                <label>Log Channel ID</label>
+                <input name="log_channel_id" type="text" value="{{ cfg.log_channel_id or '' }}" />
+              </div>
+              <div>
+                <label>Transcript Channel ID</label>
+                <input name="transcript_channel_id" type="text" value="{{ cfg.transcript_channel_id or '' }}" />
+              </div>
+            </div>
+            <label class="row-check">
+              <input type="checkbox" name="bot_paused" {% if cfg.bot_paused %}checked{% endif %} />
+              <span>Pause new tickets system-wide</span>
+            </label>
+            <div class="form-actions"><button class="btn btn-primary" type="submit">Save Core Channels</button></div>
+          </form>
+
+          <h3 class="subh">Publish Ticket Panel</h3>
+          <form method="post" action="{{ url_for('queue_panel') }}" data-ajax="1">
+            <label>Discord Text Channel ID to Post / Update Panel</label>
+            <div class="inline-row">
+              <input name="post_channel_id" type="text" required placeholder="Channel ID" value="{{ cfg.panel_channel_id or '' }}" />
+              <button class="btn btn-primary" type="submit">Post / Update Panel</button>
+            </div>
+            {% if cfg.pending_post_panel_channel_id %}
+            <span class="field-hint"><span class="pill warn">Pending post to channel: {{ cfg.pending_post_panel_channel_id }}</span></span>
+            {% endif %}
+          </form>
+
+          <h3 class="subh">Administrator Roles</h3>
+          <form method="post" action="{{ url_for('save_admin_roles') }}" data-ajax="1">
+            <label>Admin Role IDs (Space / Comma separated)</label>
+            <textarea name="admin_role_ids" rows="2">{{ (cfg.admin_role_ids or [])|join(' ') }}</textarea>
+            <div class="form-actions"><button class="btn btn-primary" type="submit">Save Admin Roles</button></div>
+          </form>
+
+          <h3 class="subh">Support Roles Matrix (JSON)</h3>
+          <form method="post" action="{{ url_for('save_support_matrix') }}" data-ajax="1">
+            <textarea name="support_roles_json" rows="6">{{ sr_json }}</textarea>
+            <div class="form-actions"><button class="btn btn-primary" type="submit">Save Support Matrix</button></div>
+          </form>
+
+          <h3 class="subh">User Blacklist</h3>
+          <form method="post" action="{{ url_for('save_blacklist') }}" data-ajax="1">
+            <textarea name="blacklist_user_ids" rows="3">{{ (cfg.blacklist_user_ids or [])|join(' ') }}</textarea>
+            <div class="form-actions"><button class="btn btn-primary" type="submit">Save Blacklist</button></div>
+          </form>
+        </div>
+      </section>
+
+      <!-- =============================================================== -->
+      <!-- TAB: CONSOLE & LOGS                                             -->
+      <!-- =============================================================== -->
+      <section id="tab-console" class="tab-content" data-title="Console & Logs">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2>System Audit Console &amp; Logs</h2>
+              <p class="card-desc">Live streaming bot logs and audit events from MongoDB.</p>
+            </div>
+            <div class="console-toolbar">
+              <input id="log-search" type="search" placeholder="Search logs..." />
+              <select id="log-level-filter">
+                <option value="ALL">All Levels</option>
+                <option value="INFO">INFO</option>
+                <option value="WARNING">WARNING</option>
+                <option value="ERROR">ERROR</option>
+              </select>
+            </div>
+          </div>
+          <pre id="console-out" class="console">Loading logs from MongoDB...</pre>
+        </div>
+      </section>
+
+      <section class="card" style="margin-bottom: 0;">
+        <h2>Credits</h2>
+        <p class="card-desc">Developer: <strong>♔warrior父SUBHAN♔</strong> · Owner: <strong>♔warrior父Noob♔</strong></p>
+      </section>
+    </main>
+  </div>
+</div>
+
+<!-- ===================================================================== -->
+<!-- MODALS                                                                -->
+<!-- ===================================================================== -->
+
+<!-- Modal: Add/Edit Dropdown Option -->
+<div id="modal-dropdown-option" class="modal-overlay">
+  <div class="modal-card">
+    <div class="modal-head">
+      <h3 id="modal-dropdown-title">Add Dropdown Option</h3>
+      <button type="button" class="modal-close">&times;</button>
+    </div>
+    <form id="form-dropdown-option">
+      <input type="hidden" id="dropdown-option-action" value="add" />
+      <label>Option ID (e.g. support, billing, report)</label>
+      <input id="dropdown-option-id" name="id" type="text" required placeholder="support" />
+
+      <label>Label</label>
+      <input id="dropdown-option-label" name="label" type="text" required placeholder="General Support" />
+
+      <label>Description</label>
+      <input id="dropdown-option-desc" name="description" type="text" placeholder="Help with questions" />
+
+      <div class="grid two">
+        <div>
+          <label>Emoji (Unicode or custom)</label>
+          <input id="dropdown-option-emoji" name="emoji" type="text" placeholder="⚔️ or &lt;:name:123456789012345678&gt;" />
+          <span class="field-hint" id="dropdown-emoji-preview"></span>
+        </div>
+        <div>
+          <label>Discord Category ID</label>
+          <input id="dropdown-option-cat" name="category_id" type="text" placeholder="123456789012345678" />
+        </div>
+      </div>
+      <div class="form-actions">
+        <button class="btn btn-primary" type="submit">Save Option</button>
+        <button class="btn btn-secondary" type="button" data-modal-close>Cancel</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal: Add/Edit Button -->
+<div id="modal-button-editor" class="modal-overlay">
+  <div class="modal-card">
+    <div class="modal-head">
+      <h3 id="modal-button-title">Add Panel Button</h3>
+      <button type="button" class="modal-close">&times;</button>
+    </div>
+    <form id="form-button-editor">
+      <input type="hidden" id="btn-editor-action" value="add" />
+      <label>Button ID (slug, e.g. quick, billing)</label>
+      <input id="btn-editor-id" name="id" type="text" required placeholder="quick" />
+
+      <label>Label</label>
+      <input id="btn-editor-label" name="label" type="text" required placeholder="Quick Support" />
+
+      <div class="grid two">
+        <div>
+          <label>Style</label>
+          <select id="btn-editor-style" name="style">
+            <option value="primary">Primary (Blurple)</option>
+            <option value="secondary">Secondary (Grey)</option>
+            <option value="success">Success (Green)</option>
+            <option value="danger">Danger (Red)</option>
+          </select>
+        </div>
+        <div>
+          <label>Emoji</label>
+          <input id="btn-editor-emoji" name="emoji" type="text" placeholder="🛒 or &lt;:name:id&gt;" />
+          <span class="field-hint" id="btn-emoji-preview"></span>
+        </div>
+      </div>
+
+      <div class="grid two">
+        <div>
+          <label>Ticket Type ID</label>
+          <input id="btn-editor-type" name="type_id" type="text" placeholder="support" />
+        </div>
+        <div>
+          <label>Discord Category ID</label>
+          <input id="btn-editor-cat" name="category_id" type="text" placeholder="123456789012345678" />
+        </div>
+      </div>
+
+      <label>Action Row (0 to 4)</label>
+      <span class="field-hint">Discord allows up to 5 component rows. Row 0 is the first line. Maximum 5 buttons per row.</span>
+      <input id="btn-editor-row" name="row_idx" type="number" min="0" max="4" value="0" />
+
+      <div class="form-actions">
+        <button class="btn btn-primary" type="submit">Save Button</button>
+        <button class="btn btn-secondary" type="button" data-modal-close>Cancel</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+{% endblock %}

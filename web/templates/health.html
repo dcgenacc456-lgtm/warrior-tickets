@@ -1,0 +1,241 @@
+{% extends "base.html" %}
+{% block title %}System Health · Warrior Ticket System{% endblock %}
+{% block body_class %}page-health{% endblock %}
+{% block body %}
+
+{% set state = h.state %}
+{% set bot = h.bot or {} %}
+{% set voice = h.voice_afk or {} %}
+{% set tickets = h.tickets or {} %}
+{% set dbstats = h.database_stats or {} %}
+
+<div class="health">
+  <header class="health-head">
+    <div class="health-brand">
+      <img
+        src="{{ url_for('serve_assets', filename='logo.png') }}"
+        alt="Warrior Logo"
+        class="brand-logo"
+      />
+      <div>
+        <div class="health-title">Warrior Ticket System</div>
+        <div class="health-sub">Service health &amp; live status</div>
+      </div>
+    </div>
+    <div class="health-head-right">
+      <span class="health-updated" id="h-checked">
+        Checked <span id="h-checked-at">{{ h.checked_at[:19].replace('T', ' ') }} UTC</span>
+      </span>
+      <a class="btn btn-secondary btn-compact" href="{{ url_for('dashboard') }}">Dashboard</a>
+    </div>
+  </header>
+
+  <section class="health-banner health-banner--{{ state }}" id="h-banner">
+    <div class="health-banner-dot"></div>
+    <div>
+      <h1 id="h-state-title">
+        {% if state == 'operational' %}All Systems Operational
+        {% elif state == 'degraded' %}Partially Operational
+        {% else %}Major Outage{% endif %}
+      </h1>
+      <p id="h-state-desc">
+        {% if state == 'operational' %}Database is reachable and the Discord bot is heartbeating normally.
+        {% elif state == 'degraded' %}The database is reachable, but the Discord bot has not reported recently.
+        {% else %}The database is unreachable. The dashboard and bot cannot serve traffic.{% endif %}
+      </p>
+    </div>
+  </section>
+
+  <section class="health-grid">
+    <article class="health-card" id="h-card-db">
+      <div class="health-card-head">
+        <span class="health-card-name">Database</span>
+        <span class="pill" id="h-db-pill">{{ 'ok' if h.database == 'up' else 'bad' }}</span>
+      </div>
+      <div class="health-card-value" id="h-db-value">{{ 'Connected' if h.database == 'up' else 'Unreachable' }}</div>
+      <dl class="health-dl">
+        <div><dt>Open tickets</dt><dd id="h-db-tickets">{{ dbstats.get('open_tickets') if dbstats.get('open_tickets') is not none else '—' }}</dd></div>
+        <div><dt>Log entries</dt><dd id="h-db-logs">{{ dbstats.get('logs') if dbstats.get('logs') is not none else '—' }}</dd></div>
+        <div><dt>Collections</dt><dd id="h-db-cols">{{ dbstats.get('collections') if dbstats.get('collections') is not none else '—' }}</dd></div>
+      </dl>
+    </article>
+
+    <article class="health-card" id="h-card-bot">
+      <div class="health-card-head">
+        <span class="health-card-name">Discord Bot</span>
+        <span class="pill" id="h-bot-pill">—</span>
+      </div>
+      <div class="health-card-value" id="h-bot-value">—</div>
+      <dl class="health-dl">
+        <div><dt>Last heartbeat</dt><dd id="h-bot-age">—</dd></div>
+        <div><dt>Status</dt><dd id="h-bot-status">—</dd></div>
+        <div><dt>Latency</dt><dd id="h-bot-latency">—</dd></div>
+      </dl>
+    </article>
+
+    <article class="health-card" id="h-card-voice">
+      <div class="health-card-head">
+        <span class="health-card-name">24/7 Voice AFK</span>
+        <span class="pill" id="h-voice-pill">—</span>
+      </div>
+      <div class="health-card-value" id="h-voice-value">—</div>
+      <dl class="health-dl">
+        <div><dt>Channel</dt><dd id="h-voice-channel">—</dd></div>
+      </dl>
+    </article>
+
+    <article class="health-card" id="h-card-tickets">
+      <div class="health-card-head">
+        <span class="health-card-name">Tickets</span>
+        <span class="pill secondary">Counters</span>
+      </div>
+      <div class="health-card-value" id="h-tickets-open">—</div>
+      <dl class="health-dl">
+        <div><dt>Created (total)</dt><dd id="h-tickets-created">—</dd></div>
+        <div><dt>Closed (total)</dt><dd id="h-tickets-closed">—</dd></div>
+      </dl>
+    </article>
+  </section>
+
+  <section class="health-foot">
+    <div class="health-foot-item">
+      <span class="muted">Process uptime</span>
+      <b id="h-uptime">—</b>
+    </div>
+    <div class="health-foot-item">
+      <span class="muted">Auto-refresh</span>
+      <b id="h-refresh-state">Every 10s</b>
+    </div>
+    <div class="health-foot-item">
+      <span class="muted">Raw API</span>
+      <a href="{{ url_for('health') }}?format=json">/health?format=json</a>
+    </div>
+  </section>
+</div>
+
+<script>
+(() => {
+  "use strict";
+
+  const $ = (id) => document.getElementById(id);
+
+  function setPill(el, tone, text) {
+    if (!el) return;
+    el.className = "pill " + tone;
+    el.textContent = text;
+  }
+
+  function fmt(value, fallback = "—") {
+    return value === null || value === undefined || value === "" ? fallback : String(value);
+  }
+
+  function humanDuration(seconds) {
+    const s = Math.max(0, Math.floor(Number(seconds) || 0));
+    const d = Math.floor(s / 86400);
+    const h = Math.floor((s % 86400) / 3600);
+    const m = Math.floor((s % 3600) / 60);
+    const sec = s % 60;
+    if (d) return `${d}d ${h}h ${m}m`;
+    if (h) return `${h}h ${m}m`;
+    if (m) return `${m}m ${sec}s`;
+    return `${sec}s`;
+  }
+
+  function apply(h) {
+    const state = h.state || "down";
+    const bot = h.bot || {};
+    const voice = h.voice_afk || {};
+    const tickets = h.tickets || {};
+    const dbstats = h.database_stats || {};
+
+    const banner = $("h-banner");
+    if (banner) banner.className = "health-banner health-banner--" + state;
+
+    const titles = {
+      operational: "All Systems Operational",
+      degraded: "Partially Operational",
+      down: "Major Outage",
+    };
+    const descs = {
+      operational: "Database is reachable and the Discord bot is heartbeating normally.",
+      degraded: "The database is reachable, but the Discord bot has not reported recently.",
+      down: "The database is unreachable. The dashboard and bot cannot serve traffic.",
+    };
+    if ($("h-state-title")) $("h-state-title").textContent = titles[state] || titles.down;
+    if ($("h-state-desc")) $("h-state-desc").textContent = descs[state] || descs.down;
+
+    const dbUp = h.database === "up";
+    setPill($("h-db-pill"), dbUp ? "ok" : "bad", dbUp ? "Up" : "Down");
+    if ($("h-db-value")) $("h-db-value").textContent = dbUp ? "Connected" : "Unreachable";
+    if ($("h-db-tickets")) $("h-db-tickets").textContent = fmt(dbstats.open_tickets);
+    if ($("h-db-logs")) $("h-db-logs").textContent = fmt(dbstats.logs);
+    if ($("h-db-cols")) $("h-db-cols").textContent = fmt(dbstats.collections);
+
+    const botUp = !!bot.connected;
+    setPill($("h-bot-pill"), botUp ? "ok" : "bad", botUp ? "Online" : "Offline");
+    if ($("h-bot-value")) $("h-bot-value").textContent = botUp ? "Heartbeating" : "No recent heartbeat";
+    if ($("h-bot-age")) {
+      $("h-bot-age").textContent =
+        bot.seconds_since_snapshot === null || bot.seconds_since_snapshot === undefined
+          ? "Never"
+          : `${bot.seconds_since_snapshot}s ago`;
+    }
+    if ($("h-bot-status")) {
+      const st = bot.status ? String(bot.status).toUpperCase() : "—";
+      const plat = bot.platform ? ` · ${String(bot.platform).toUpperCase()}` : "";
+      $("h-bot-status").textContent = st + plat;
+    }
+    if ($("h-bot-latency")) {
+      $("h-bot-latency").textContent = bot.latency_ms == null ? "—" : `${bot.latency_ms} ms`;
+    }
+
+    const voiceUp = !!voice.connected;
+    setPill($("h-voice-pill"), voiceUp ? "ok" : "warn", voiceUp ? "Connected" : "Idle");
+    if ($("h-voice-value")) $("h-voice-value").textContent = voiceUp ? "In voice channel" : "Not connected";
+    if ($("h-voice-channel")) $("h-voice-channel").textContent = fmt(voice.channel_name);
+
+    if ($("h-tickets-open")) {
+      $("h-tickets-open").textContent =
+        tickets.open == null ? "—" : `${tickets.open} open`;
+    }
+    if ($("h-tickets-created")) $("h-tickets-created").textContent = fmt(tickets.created_total);
+    if ($("h-tickets-closed")) $("h-tickets-closed").textContent = fmt(tickets.closed_total);
+
+    if ($("h-uptime")) $("h-uptime").textContent = humanDuration(h.uptime_seconds);
+    if ($("h-checked-at") && h.checked_at) {
+      $("h-checked-at").textContent = String(h.checked_at).slice(0, 19).replace("T", " ") + " UTC";
+    }
+  }
+
+  // Paint immediately from the server-rendered payload so the page is useful
+  // even before the first refresh resolves.
+  apply({{ h|tojson }});
+
+  let failures = 0;
+  async function refresh() {
+    if (document.hidden) return;
+    try {
+      const res = await fetch("{{ url_for('health') }}?format=json", {
+        headers: { Accept: "application/json" },
+        cache: "no-store",
+      });
+      const data = await res.json();
+      apply(data);
+      failures = 0;
+      if ($("h-refresh-state")) $("h-refresh-state").textContent = "Every 10s";
+    } catch {
+      failures += 1;
+      if ($("h-refresh-state")) {
+        $("h-refresh-state").textContent = failures > 2 ? "Dashboard unreachable" : "Retrying…";
+      }
+    }
+  }
+
+  setInterval(refresh, 10000);
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) refresh();
+  });
+})();
+</script>
+
+{% endblock %}

@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Sign in · Warrior Ticket System{% endblock %}
+{% block body_class %}page-login{% endblock %}
+{% block body %}
+<div class="login-wrap">
+  <div class="login-card" role="main">
+    <div class="login-brand">
+      <img
+        src="{{ (theme or {}).get('custom_logo_url') or url_for('serve_assets', filename='logo.png') }}"
+        alt="Warrior Logo"
+        class="brand-logo"
+      />
+      <div>
+        <span class="login-brand-title">WARRIOR TICKET</span>
+        <span class="login-brand-sub">Control Dashboard</span>
+      </div>
+    </div>
+
+    <h1 class="login-heading">Sign in</h1>
+    <p class="login-lead">Enter your dashboard password to continue.</p>
+
+    <form method="post" class="login-form" autocomplete="on">
+      <label for="password">Password</label>
+      <input
+        id="password"
+        name="password"
+        type="password"
+        autocomplete="current-password"
+        required
+        placeholder="Enter password"
+        autofocus
+      />
+      {% if error %}
+      <div class="alert" role="alert">{{ error }}</div>
+      {% endif %}
+      <div class="form-actions" style="border-top: none; padding-top: 0; margin-top: 20px;">
+        <button class="btn btn-primary btn-login" type="submit">Continue to Dashboard</button>
+      </div>
+    </form>
+
+    <footer class="login-footer">
+      <span>Developer: ♔warrior父SUBHAN♔</span>
+      <span class="dot" aria-hidden="true">•</span>
+      <span>Owner: ♔warrior父NOOB♔</span>
+    </footer>
+  </div>
+</div>
+{% endblock %}
